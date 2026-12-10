@@ -101,6 +101,14 @@ if(!empty($patchsizeu) || !empty($patchweightu)) {
 	update_option('rencontre_options',$patchRencOpt);
 }
 //
+// V3.15 - Change to Sodium encrypt in rencMailBox (renccoo)
+//
+if($tpl=rencTpl('rencontre_mail_regular_global.php')) {
+	$a = file_get_contents($tpl);
+	$a = str_replace('rencMailBox($u1,$rencDrap,$oo,$ii)', 'rencMailBox($u1,$rencDrap,$oo)', $a);
+	file_put_contents($tpl, $a);
+}
+//
 // *******************************************************************************************************************
 
 //

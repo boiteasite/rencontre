@@ -7,25 +7,11 @@
 		<tr>
 			<td><?php _e('Enjoyed this free dating plugin? A donation or a good review will help us to spend more time to make it evolve. Thanks for your contribution.','rencontre'); ?></td>
 		</tr>
-			<td style="text-align:center;position:relative;">
-				<a href="https://www.buymeacoffee.com/j.malgrange" target="_blank">
-					<img src="https://cdn.buymeacoffee.com/buttons/default-orange.png" alt="Buy Me A Coffee" height="41" width="174">
-				</a>
-			</td>
 		<tr>
 			<td style="text-align:center;position:relative;">
-				<form action="https://www.paypal.com/cgi-bin/webscr" method="post" target="_blank">
-					<input type="hidden" name="cmd" value="_donations" />
-					<input type="hidden" name="business" value="J5R558LZ7FQ7L" />
-					<input type="hidden" name="notify_url" value="http://www.boiteasite.fr/fiches/uno/plugins/paypal/ipn.php" />
-					<input type="hidden" name="lc" value="<?php _e('US', 'rencontre'); ?>" />
-					<input type="hidden" name="item_name" value="<?php _e('Rencontre Plugin Donation', 'rencontre'); ?>" />
-					<input type="hidden" name="no_note" value="1" />
-					<input type="hidden" name="src" value="0" />
-					<input type="hidden" name="currency_code" value="EUR" />
-					<input type="hidden" name="bn" value="PP-DonationsBF:btn_donateCC_LG.gif:NonHostedGuest" />
-					<input type="image" style="max-width:180px;" src="https://www.paypalobjects.com/en_US/i/btn/btn_donateCC_LG.gif" border="0" name="submit" alt="<?php _e('PayPal - The most secure online payment solution !','rencontre'); ?>" />
-				</form>
+				<a href="https://www.buymeacoffee.com/j.malgrange" style="display:inline-block;cursor:pointer;" target="_blank">
+					<img src="https://cdn.buymeacoffee.com/buttons/default-orange.png" alt="Buy Me A Coffee" height="41" width="174">
+				</a>
 			</td>
 		</tr>
 	<?php if(!function_exists('wpGeonames')) { ?>

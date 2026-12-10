@@ -10,16 +10,11 @@ function f_cron_on($part=1) {
 	if(!empty($rencBenchmark)) { $rencBenchmark .= 'F_CRON_ON: '.microtime(true).' - '.PHP_EOL; $rbm = microtime(true); }
 	clearstatcache();
 	$Loo = (!empty($rencOpt['lbl']['rencoo'])?$rencOpt['lbl']['rencoo']:'rencoo');
-	$Lii = (!empty($rencOpt['lbl']['rencii'])?$rencOpt['lbl']['rencii']:'rencii');
 	$mailPerline = (!empty($rencOpt['nbr']['mailUserPerLine'])?$rencOpt['nbr']['mailUserPerLine']:2) - 1;
 	include(dirname(__FILE__).'/rencontre_color.php');
 	$bt0 = (!empty($rencCustom['mebt'])?$rencCustom['mebt']:$w3rencDef['mebt']);
 	$bt1 = (!empty($rencCustom['mebo'])?$rencCustom['mebo']:$w3rencDef['mebo']);
-	$oo = ''; $ii = '';
-	if(function_exists('openssl_encrypt')) {
-		$iv = openssl_random_pseudo_bytes(16);
-		$ii = base64_encode($iv);
-	}
+	$oo = '';
 	$blogName = get_bloginfo('name');
 	$cm = 0; // compteur de mail
 	$cronBis = 0;
@@ -199,8 +194,11 @@ function f_cron_on($part=1) {
 			if($q) foreach($q as $u) {
 				if(has_filter('rencMailRemind')) apply_filters('rencMailRemind', $u);
 				else {
-					if(function_exists('openssl_encrypt')) $oo = base64_encode(openssl_encrypt($u->ID.'|'.$u->user_login.'|'.time(), 'AES-256-CBC', substr(AUTH_KEY,0,32), OPENSSL_RAW_DATA, $iv));
-					$remindUrl = htmlspecialchars((empty($rencOpt['home'])?site_url():$rencOpt['home']).'?'.$Loo.'='.urlencode($oo).'&'.$Lii.'='.urlencode($ii));
+					$key = sodium_crypto_generichash(substr(AUTH_KEY,0,32));
+					$nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+					$oo = sodium_crypto_secretbox($u->ID.'|'.$u->user_login.'|'.time(), $nonce, $key);
+					$oo = sodium_bin2base64($nonce.$oo, SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
+					$remindUrl = htmlspecialchars((empty($rencOpt['home'])?site_url():$rencOpt['home']).'?'.$Loo.'='.$oo);
 					// ****** TEMPLATE ********
 					ob_start();
 					if($tpl=rencTpl('rencontre_mail_remind.php')) include $tpl;
@@ -406,7 +404,10 @@ function f_cron_on($part=1) {
 			if(!empty($rencOpt['mailmois']) && $ct<=$max) {
 				$b = 0;
 				// Connect_link
-				if(function_exists('openssl_encrypt')) $oo = base64_encode(openssl_encrypt($u->ID.'|'.$u->user_login.'|'.time(), 'AES-256-CBC', substr(AUTH_KEY,0,32), OPENSSL_RAW_DATA, $iv));
+				$key = sodium_crypto_generichash(substr(AUTH_KEY,0,32));
+				$nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+				$oo = sodium_crypto_secretbox($u->ID.'|'.$u->user_login.'|'.time(), $nonce, $key);
+				$oo = sodium_bin2base64($nonce.$oo, SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
 				// PROPOSITIONS
 				$zmin = date("Y-m-d",mktime(0, 0, 0, date("m"), date("d"), date("Y")-$u->i_zage_min));
 				$zmax = date("Y-m-d",mktime(0, 0, 0, date("m"), date("d"), date("Y")-$u->i_zage_max));
@@ -542,7 +543,7 @@ function f_cron_on($part=1) {
 				$buttonCSS = "color:".$w3renc[$bt0.'T'].";background-color:".$w3renc[$bt0].";border:none;display:inline-block;width:".$wid."px;padding:8px 16px;vertical-align:middle;overflow:hidden;text-decoration:none;text-align:center;cursor:pointer;white-space:nowrap;font-size:13px;";
 				$buttonHover = "this.style.backgroundColor='".$w3renc[$bt1]."';this.style.color='".$w3renc[$bt1.'T']."'";
 				$buttonOut = "this.style.backgroundColor='".$w3renc[$bt0]."';this.style.color='".$w3renc[$bt0.'T']."'";
-				$buttonLink = htmlspecialchars((empty($rencOpt['home'])?site_url():$rencOpt['home'])."?".$Loo."=".urlencode($oo)."&".$Lii."=".urlencode($ii));
+				$buttonLink = htmlspecialchars((empty($rencOpt['home'])?site_url():$rencOpt['home'])."?".$Loo."=".$oo);
 				$mailSubj = '';
 				//
 				if($b) {
@@ -644,16 +645,12 @@ function f_cron_list() {
 	$CURLANG = get_locale(); // already exists - can be user lang (cookie)
 	if($CURLANG!=$rencWPLANG) switch_to_locale($rencWPLANG); // Multilang : emails in ADMIN default Lang
 	$Loo = (!empty($rencOpt['lbl']['rencoo'])?$rencOpt['lbl']['rencoo']:'rencoo');
-	$Lii = (!empty($rencOpt['lbl']['rencii'])?$rencOpt['lbl']['rencii']:'rencii');
 	$Lidf = (!empty($rencOpt['lbl']['rencidfm'])?$rencOpt['lbl']['rencidfm']:'rencidfm');
 	include(dirname(__FILE__).'/rencontre_color.php');
 	$bt0 = (!empty($rencCustom['mebt'])?$rencCustom['mebt']:$w3rencDef['mebt']);
 	$bt1 = (!empty($rencCustom['mebo'])?$rencCustom['mebo']:$w3rencDef['mebo']);
-	$oo = ''; $ii = '';
-	if(function_exists('openssl_encrypt')) {
-		$iv = openssl_random_pseudo_bytes(16);
-		$ii = base64_encode($iv);
-	}
+	$oo = '';
+	if(function_exists('openssl_encrypt')) $iv = openssl_random_pseudo_bytes(16);
 	$rencDrap = array();
 	if(!isset($rencCustom['place'])) {
 		$q = $wpdb->get_results("SELECT c_liste_categ, c_liste_valeur, c_liste_iso 
@@ -715,7 +712,10 @@ function f_cron_list() {
 			if(has_filter('rencMailInstant')) apply_filters('rencMailInstant', $u);
 			else {
 				$b = 0; $smile = 0; $contact = 0; $inbox = 0;
-				if(function_exists('openssl_encrypt')) $oo = base64_encode(openssl_encrypt($u->ID.'|'.$u->user_login.'|'.time(), 'AES-256-CBC', substr(AUTH_KEY,0,32), OPENSSL_RAW_DATA, $iv));
+				$key = sodium_crypto_generichash(substr(AUTH_KEY,0,32));
+				$nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+				$oo = sodium_crypto_secretbox($u->ID.'|'.$u->user_login.'|'.time(), $nonce, $key);
+				$oo = sodium_bin2base64($nonce.$oo, SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
 				$action= json_decode((empty($u->t_action)?'{}':$u->t_action),true);
 				//
 				$smilread = false; $contread = false;
@@ -745,7 +745,7 @@ function f_cron_list() {
 							LIMIT 1
 							");
 						if($r) {
-							$contact = rencMailBox($r,$rencDrap,$oo,$ii);
+							$contact = rencMailBox($r,$rencDrap,$oo);
 							$b = 1;
 							if(!empty($rencBenchmark)) $rencBenchmark .= ' *Contact* ';
 						}
@@ -774,7 +774,7 @@ function f_cron_list() {
 							LIMIT 1
 							");
 						if($r) {
-							$smile = rencMailBox($r,$rencDrap,$oo,$ii);
+							$smile = rencMailBox($r,$rencDrap,$oo);
 							$b = 1;
 							if(!empty($rencBenchmark)) $rencBenchmark .= ' *Smile* ';
 						}
@@ -791,7 +791,7 @@ function f_cron_list() {
 						and M.deleted=0
 					");
 				if($inbox) {
-					$hrefinbox = htmlspecialchars((empty($rencOpt['home'])?site_url():$rencOpt['home'])."?".$Lidf."=".rencGetId('r0',0)."&".$Loo."=".urlencode($oo)."&".$Lii."=".urlencode($ii));
+					$hrefinbox = htmlspecialchars((empty($rencOpt['home'])?site_url():$rencOpt['home'])."?".$Lidf."=".rencGetId('r0',0)."&".$Loo."=".$oo);
 					$b = 1;
 					if(!empty($rencBenchmark)) $rencBenchmark .= ' *InBox* ';
 				}
@@ -802,7 +802,7 @@ function f_cron_list() {
 					$buttonCSS = "color:".$w3renc[$bt0.'T'].";background-color:".$w3renc[$bt0].";border:none;display:inline-block;width:".$wid."px;padding:8px 16px;vertical-align:middle;overflow:hidden;text-decoration:none;text-align:center;cursor:pointer;white-space:nowrap;font-size:13px;";
 					$buttonHover = "this.style.backgroundColor='".$w3renc[$bt1]."';this.style.color='".$w3renc[$bt1.'T']."'";
 					$buttonOut = "this.style.backgroundColor='".$w3renc[$bt0]."';this.style.color='".$w3renc[$bt0.'T']."'";
-					$buttonLink = htmlspecialchars((empty($rencOpt['home'])?site_url():$rencOpt['home'])."?".$Loo."=".urlencode($oo)."&".$Lii."=".urlencode($ii));
+					$buttonLink = htmlspecialchars((empty($rencOpt['home'])?site_url():$rencOpt['home'])."?".$Loo."=".$oo);
 					// ****** TEMPLATE ********
 					ob_start();
 					if($tpl=rencTpl('rencontre_mail_instant.php')) include $tpl;
@@ -848,10 +848,9 @@ function f_cron_list() {
 	}
 }
 //
-function rencMailBox($u,$rencDrap,$oo,$ii) {
+function rencMailBox($u,$rencDrap,$oo) {
 	global $rencDiv, $rencOpt, $rencCustom;
 	$Loo = (!empty($rencOpt['lbl']['rencoo'])?$rencOpt['lbl']['rencoo']:'rencoo');
-	$Lii = (!empty($rencOpt['lbl']['rencii'])?$rencOpt['lbl']['rencii']:'rencii');
 	$Lidf = (!empty($rencOpt['lbl']['rencidfm'])?$rencOpt['lbl']['rencidfm']:'rencidfm');
 	if(file_exists($rencDiv['basedir'].'/portrait/'.floor($u->ID/1000).'/'.Rencontre::f_img(($u->ID*10).'-libre',2).'.jpg')) $u->photoUrl = $rencDiv['baseurl'].'/portrait/'.floor($u->ID/1000).'/'.Rencontre::f_img(($u->ID*10).'-libre',2).'.jpg'; // 2 : no filter (current_user != dest user)
 	else $u->photoUrl = plugins_url('rencontre/images/no-photo60.jpg');
@@ -873,7 +872,7 @@ function rencMailBox($u,$rencDrap,$oo,$ii) {
 	$u->age = $age;
 	$u->title = substr($u->t_titre,0,60);
 	$u->link = new StdClass();
-	$a = "&".$Loo."=".urlencode($oo)."&".$Lii."=".urlencode($ii);
+	$a = "&".$Loo."=".$oo;
 	$u->link->contact = htmlspecialchars((empty($rencOpt['home'])?site_url():$rencOpt['home'])."?".$Lidf."=".rencGetId('c'.$u->ID,0).$a);
 	$u->link->smile = htmlspecialchars((empty($rencOpt['home'])?site_url():$rencOpt['home'])."?".$Lidf."=".rencGetId('s'.$u->ID,0).$a);
 	$u->link->message = htmlspecialchars((empty($rencOpt['home'])?site_url():$rencOpt['home'])."?".$Lidf."=".rencGetId('m'.$u->ID,0).$a);

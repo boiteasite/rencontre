@@ -308,7 +308,7 @@ function rencSanit($f,$g) {
 			$a = preg_replace("/[^A-Z]/","", $a);
 			break;
 			
-		case 'alphanum': // RENC, RENCIDFM, ID, PROFILQS, NOUVEAU, A1, OBJ, REGION (search)
+		case 'alphanum': // RENC, RENCIDFM, RENCUU, ID, PROFILQS, NOUVEAU, A1, OBJ, REGION (search)
 			$a = trim($f);
 			$a = preg_replace("/[^a-zA-Z0-9_,-]/","", $a); // AZaz09_-, allowed only
 			break;
@@ -343,8 +343,13 @@ function rencSanit($f,$g) {
 			$a = str_replace($n,"",$a);
 			break;
 
-		case 'b64': // RENCOO, RENCII
+		case 'b64': // OLD RENCOO
 			$a = preg_match("%^([A-Za-z0-9+/]{4})*([A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{2}==)?$%", $f);
+			if($a) $a = $f;
+			break;
+			
+		case 'sodium': // RENCOO - Base64 Sodium for URL (SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING)
+			$a = preg_match("/^(?:[A-Za-z0-9\-_]{4})*(?:[A-Za-z0-9\-_]{2,3})?$/", $f);
 			if($a) $a = $f;
 			break;
 			
@@ -853,7 +858,7 @@ function rencNumbers() {
 //
 function rencLabels() {
 	// Customize Key and Values name in URL GET params
-	$l = array('renc','rencfastreg','rencoo','rencii','rencidfm','id','card','edit','msg','account',
+	$l = array('renc','rencfastreg','rencoo','rencidfm','id','card','edit','msg','account',
 		'gsearch','liste','qsearch','write','sourire','demcont','signale','bloque','favoriAdd','favoriDel',
 		'sex','zsex','z2sex','homo','ageMin','ageMax','tailleMin','tailleMax','poidsMin','poidsMax','mot','pseudo',
 		'pagine','pays','region','ville','relation','profilQS','line','photo','profil','astro','gps','km','fin','paswd',
@@ -944,20 +949,18 @@ function rencFastreg_errors($errors, $sanitized_user_login, $user_email) {
 }
 function rencFastreg($user_id) {
 	global $wpdb, $rencOpt, $rencDiv;
-	$Lfr = (!empty($rencOpt['lbl']['rencfastreg'])?$rencOpt['lbl']['rencfastreg']:'rencfastreg');
-	$Loo = (!empty($rencOpt['lbl']['rencoo'])?$rencOpt['lbl']['rencoo']:'rencoo');
-	$Lii = (!empty($rencOpt['lbl']['rencii'])?$rencOpt['lbl']['rencii']:'rencii');
+	if(user_can($user_id,'manage_options')) exit;
+	//$Lfr = (!empty($rencOpt['lbl']['rencfastreg'])?$rencOpt['lbl']['rencfastreg']:'rencfastreg');
+	//$Loo = (!empty($rencOpt['lbl']['rencoo'])?$rencOpt['lbl']['rencoo']:'rencoo');
 	// 1. Prepare element for connection
-	$Ppssw = (!empty($_POST['pssw']))?rencSanit($_POST['pssw'],'text'):'';
+	//$Ppssw = (!empty($_POST['pssw']))?rencSanit($_POST['pssw'],'text'):'';
 	$Pzsex = (!empty($_POST['zsex']))?rencSanit($_POST['zsex'],'int'):'';
 	$Pdname = (!empty($_POST['dname']))?rencSanit($_POST['dname'],'words'):'';
 	$u = get_user_by('id', $user_id);
-	$oo = ''; $ii = '';
-	if(function_exists('openssl_encrypt')) {
-		$iv = openssl_random_pseudo_bytes(16);
-		$ii = base64_encode($iv);
-		$oo = base64_encode(openssl_encrypt($u->ID.'|'.$u->user_login.'|z'.$Ppssw.'|'.time(), 'AES-256-CBC', substr(AUTH_KEY,0,32), OPENSSL_RAW_DATA, $iv));
-	}
+	//	$key = sodium_crypto_generichash(substr(AUTH_KEY,0,32));
+	//	$nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+	//	$oo = sodium_crypto_secretbox($u->ID.'|'.$u->user_login.'|confirm|'.time(), $nonce, $key);
+	//	$oo = sodium_bin2base64($nonce.$oo, SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
 	if($Pdname!=$u->user_login && strlen($Pdname)>2) wp_update_user(array('ID'=>$user_id, 'display_name'=>substr($Pdname,0,30)));
 	// 2. Creation in Rencontre
 	$wpdb->delete($wpdb->prefix.'rencontre_users', array('user_id'=>$user_id)); // deletion if already existing
@@ -985,25 +988,22 @@ function rencFastreg($user_id) {
 	rencFastreg_email($u);
 	// 4. Access with auto connection
 	$s = get_bloginfo('wpurl');
-	//wp_redirect((empty($rencOpt['home'])?site_url():$rencOpt['home']).'?'.$Lfr.'=1&'.$Loo.'='.urlencode($oo).'&'.$Lii.'='.urlencode($ii)); exit; // exit needed after wp_redirect
+	//wp_redirect((empty($rencOpt['home'])?site_url():$rencOpt['home']).'?'.$Lfr.'=1&'.$Loo.'='.$oo); exit; // exit needed after wp_redirect
 	wp_redirect(empty($rencOpt['home'])?$s:$rencOpt['home']); exit; // exit needed after wp_redirect
 }
 function rencFastreg_email($u,$other=0) {
 	global $rencOpt, $rencDiv;
 	$Lfr = (!empty($rencOpt['lbl']['rencfastreg'])?$rencOpt['lbl']['rencfastreg']:'rencfastreg');
 	$Loo = (!empty($rencOpt['lbl']['rencoo'])?$rencOpt['lbl']['rencoo']:'rencoo');
-	$Lii = (!empty($rencOpt['lbl']['rencii'])?$rencOpt['lbl']['rencii']:'rencii');
 	if($other && isset($_COOKIE["rencfastregMail"])) echo __('Confirmation email already sent','rencontre');
 	else {
-		$oo = ''; $ii = '';
-		if(function_exists('openssl_encrypt')) {
-			$iv = openssl_random_pseudo_bytes(16);
-			$ii = base64_encode($iv);
-			$oo = base64_encode(openssl_encrypt($u->ID.'|'.$u->user_login.'|confirm|'.time(), 'AES-256-CBC', substr(AUTH_KEY,0,32), OPENSSL_RAW_DATA, $iv));
-		}
+		$key = sodium_crypto_generichash(substr(AUTH_KEY,0,32));
+		$nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+		$oo = sodium_crypto_secretbox($u->ID.'|'.$u->user_login.'|confirm|'.time(), $nonce, $key);
+		$oo = sodium_bin2base64($nonce.$oo, SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
 		$he = array();
 		$blogName = get_bloginfo('name');
-		$confirmUrl = htmlspecialchars((empty($rencOpt['home'])?site_url():$rencOpt['home']).'?'.$Lfr.'=1&'.$Loo.'='.urlencode($oo).'&'.$Lii.'='.urlencode($ii));
+		$confirmUrl = htmlspecialchars((empty($rencOpt['home'])?site_url():$rencOpt['home']).'?'.$Lfr.'=1&'.$Loo.'='.$oo);
 		// ****** TEMPLATE ********
 		ob_start();
 		if($tpl=rencTpl('rencontre_mail_fastreg_confirm.php')) include $tpl;
@@ -1076,8 +1076,14 @@ function rencGetId($i,$f=0) {
 	global $rencOpt;
 	if(!empty($rencOpt['nbr']['urlNoCryptId'])) return $i; // No CRYPT
 	$key = base64_encode(!empty(AUTH_KEY)?substr(AUTH_KEY,0,15):'a7bc6de5vw4xy3z'); // not strong but it is not mandatory
-	if(!$f) $i = base64_encode(openssl_encrypt($i,"AES-128-ECB",$key)); // f=0 : CRYPT
-	else $i = openssl_decrypt(base64_decode($i),"AES-128-ECB",$key); // f=1 : DECRYPT
+	if(!$f) { // f=0 : CRYPT
+		$i = base64_encode(openssl_encrypt($i,"AES-128-ECB",$key));
+		$i = strtr($i, '+/=', '-_.'); // b64_url_encode
+	}
+	else { // f=1 : DECRYPT
+		$i = strtr($i, '-_.', '+/='); // base64_url_decode
+		$i = openssl_decrypt(base64_decode($i),"AES-128-ECB",$key);
+	}
 	return $i;
 }
 // WP-GEONAMES

@@ -4,14 +4,14 @@ Plugin Name: Rencontre
 Author: Jacques Malgrange
 Plugin URI: https://www.boiteasite.fr/site_rencontre_wordpress.html
 Description: A free powerful and exhaustive dating plugin with private messaging, webcam chat, search by profile and automatic sending of email. No third party.
-Version: 3.14
+Version: 3.14.1
 Author URI: https://www.boiteasite.fr
 */
 if(isset($_COOKIE['lang']) && strlen($_COOKIE['lang'])==5) add_filter('locale', function ($lang) {
 	return (isset($_COOKIE['lang'])?$_COOKIE['lang']:$lang);
 });
 //
-$rencVersion = '3.14';
+$rencVersion = '3.14.1';
 // Issue with Rencontre when edit and save theme from Dashboard - AJAX issue
 if(defined('DOING_AJAX')) {
 	if(isset($_POST['_wp_http_referer']) && strpos($_POST['_wp_http_referer'].'-','theme-editor.php')) return;
@@ -263,7 +263,6 @@ class Rencontre {
 		$Lrenc = (!empty($rencOpt['lbl']['renc'])?$rencOpt['lbl']['renc']:'renc');
 		$Lfr = (!empty($rencOpt['lbl']['rencfastreg'])?$rencOpt['lbl']['rencfastreg']:'rencfastreg');
 		$Loo = (!empty($rencOpt['lbl']['rencoo'])?$rencOpt['lbl']['rencoo']:'rencoo');
-		$Lii = (!empty($rencOpt['lbl']['rencii'])?$rencOpt['lbl']['rencii']:'rencii');
 		$Lidf = (!empty($rencOpt['lbl']['rencidfm'])?$rencOpt['lbl']['rencidfm']:'rencidfm');
 		$Lid = (!empty($rencOpt['lbl']['id'])?$rencOpt['lbl']['id']:'id');
 		$Lcard = (!empty($rencOpt['lbl']['card'])?$rencOpt['lbl']['card']:'card');
@@ -299,26 +298,31 @@ class Rencontre {
 		$Lfin = (!empty($rencOpt['lbl']['fin'])?$rencOpt['lbl']['fin']:'fin');
 		$Lpaswd = (!empty($rencOpt['lbl']['paswd'])?$rencOpt['lbl']['paswd']:'paswd');
 		//
-		if(isset($_GET[$Lfr]) && !empty($_GET[$Loo]) && !empty($_GET[$Lii]) && AUTH_KEY) {
-			$Grencoo = rencSanit($_GET[$Loo],'b64');
-			$Grencii = rencSanit($_GET[$Lii],'b64');
+		if(isset($_GET[$Lfr]) && !empty($_GET[$Loo]) && AUTH_KEY) {
+			$Grencoo = rencSanit($_GET[$Loo],'sodium');
 			$clair = '';
-			if(function_exists('openssl_encrypt')) $clair = openssl_decrypt(base64_decode($Grencoo), 'AES-256-CBC', substr(AUTH_KEY,0,32), OPENSSL_RAW_DATA, base64_decode($Grencii));
-			$c = explode('|', $clair);
-			if(is_array($c) && count($c)==4) {
-				$user = get_user_by('login',$c[1]);
-				if($user) {
-					if($c[2]!='confirm') wp_set_password(substr($c[2],1),$c[0]);
-					wp_clear_auth_cookie();
-					wp_set_current_user($c[0], $c[1]);
-					wp_set_auth_cookie($c[0]);
-					do_action('wp_login', $c[1], $user);
-					if(is_user_logged_in()) {
-						if($c[2]=='confirm') {
-							$wpdb->delete($wpdb->base_prefix.'usermeta', array('user_id'=>$c[0], 'meta_key'=>'rencontre_confirm_email'));
-							echo "<script language='JavaScript'>document.location.href='".(isset($rencOpt['home'])?$rencOpt['home']:'')."?".$Lidf."=rencfastreg';</script>";
+			$key = sodium_crypto_generichash(substr(AUTH_KEY,0,32));
+			$oo = sodium_base642bin($Grencoo, SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
+			$nonce = substr($oo, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+			$oo = substr($oo, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+			$clair = sodium_crypto_secretbox_open($oo, $nonce, $key);
+			if($clair) {
+				$c = explode('|', $clair); // in fastreg : ID | USER_LOGIN |confirm| time()
+				if(is_array($c) && count($c)==4 && !user_can($c[0],'manage_options')) { // No ADMIN
+					$user = get_user_by('login',$c[1]);
+					if($user) {
+					//	if($c[2]!='confirm') wp_set_password(substr($c[2],1),$c[0]);
+						wp_clear_auth_cookie();
+						wp_set_current_user($c[0], $c[1]);
+						wp_set_auth_cookie($c[0]);
+						do_action('wp_login', $c[1], $user);
+						if(is_user_logged_in()) {
+							if($c[2]=='confirm') {
+								$wpdb->delete($wpdb->base_prefix.'usermeta', array('user_id'=>$c[0], 'meta_key'=>'rencontre_confirm_email'));
+								echo "<script language='JavaScript'>document.location.href='".(isset($rencOpt['home'])?$rencOpt['home']:'')."?".$Lidf."=rencfastreg';</script>";
+							}
+							else echo "<script language='JavaScript'>document.location.href='".(isset($rencOpt['home'])?$rencOpt['home']:'')."';</script>";
 						}
-						else echo "<script language='JavaScript'>document.location.href='".(isset($rencOpt['home'])?$rencOpt['home']:'')."';</script>";
 					}
 				}
 			}
@@ -539,30 +543,37 @@ class Rencontre {
 			if(!empty($rencCustom['side'])) register_widget("RencontreSidebarWidget"); // class
 		}
 		// not connected
-		else if(!empty($_GET[$Loo]) && !empty($_GET[$Lii]) && AUTH_KEY) { // autoconnect
-			$Grencoo = rencSanit($_GET[$Loo],'b64');
-			$Grencii = rencSanit($_GET[$Lii],'b64');
-			$clair = '';
-			if(function_exists('openssl_encrypt')) $clair = openssl_decrypt(base64_decode($Grencoo), 'AES-256-CBC', substr(AUTH_KEY,0,32), OPENSSL_RAW_DATA, base64_decode($Grencii));
-			$c = explode('|', $clair);
-			if(is_array($c) && count($c)==3 && $c[2]>time()-3024000) { // Validity : 35 days
-				$user = get_user_by('login',$c[1]);
-				if($user) {
-					wp_set_current_user($c[0], $c[1]);
-					wp_set_auth_cookie($c[0]);
-					do_action('wp_login', $c[1], $user);
-					if(is_user_logged_in()) {
-						$d = '';
-						if(!empty($_GET[$Lidf])) {
-							$Grencidfm = rencSanit(rencGetId($_GET[$Lidf],1),'alphanum'); // Decrypt and Sanit
-							$Grencidfm = rencGetId($Grencidfm,0); // Encrypt
-							$d .= $Lidf.'='.$Grencidfm;
-						//	if(ctype_alpha(substr($Grencidfm,0,1))) $d .= $Lidf.'='.substr($Grencidfm,0,1).intval(substr($Grencidfm,1));
-						//	else $d .= $Lidf.'='.intval($Grencidfm);
+		else if(!empty($_GET[$Loo]) && AUTH_KEY) { // autoconnect
+			$Grencidfm = '';
+			if(!empty($_GET[$Lidf])) {
+				$Grencidfm = rencSanit(rencGetId($_GET[$Lidf],1),'alphanum'); // Decrypt and Sanit
+				$Grencidfm = rencGetId($Grencidfm,0); // Encrypt
+			}
+			if(empty($rencOpt['autolog'])) {
+				$Grencoo = rencSanit($_GET[$Loo],'sodium');
+				$key = sodium_crypto_generichash(substr(AUTH_KEY,0,32));
+				$oo = sodium_base642bin($Grencoo, SODIUM_BASE64_VARIANT_URLSAFE_NO_PADDING);
+				$nonce = substr($oo, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+				$oo = substr($oo, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+				$clair = sodium_crypto_secretbox_open($oo, $nonce, $key);
+				if($clair) {
+					$c = explode('|', $clair); // in regular email : ID | USER_LOGIN | time()
+					if(is_array($c) && count($c)==3 && $c[2]>time()-3024000 && !user_can($c[0],'manage_options')) { // Validity : 35 days - No ADMIN
+						$user = get_user_by('login',$c[1]);
+						if($user) {
+							wp_set_current_user($c[0], $c[1]);
+							wp_set_auth_cookie($c[0]);
+							do_action('wp_login', $c[1], $user);
+							if(is_user_logged_in()) {
+								echo "<script language='JavaScript'>document.location.href='".(isset($rencOpt['home'])?$rencOpt['home']:'').($Grencidfm?'?'.$Lidf.'='.$Grencidfm:'')."';</script>";
+							}
 						}
-						echo "<script language='JavaScript'>document.location.href='".(isset($rencOpt['home'])?$rencOpt['home']:'').($d?'?'.$d:'')."';</script>";
 					}
 				}
+			}
+			else if($Grencidfm) {
+				$c = wp_login_url((isset($rencOpt['home'])?$rencOpt['home'].'?'.$Lidf.'='.$_GET[$Lidf]:''));
+				echo "<script language='JavaScript'>document.location.href='".$c."';</script>";
 			}
 		}
 	session_write_close();

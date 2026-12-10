@@ -1114,6 +1114,7 @@ function update_rencontre_options($P) {
 		if(!empty($P['passw'])) $rencOpt['passw'] = 1; else unset($rencOpt['passw']);
 		if(!empty($P['chpsw'])) $rencOpt['chpsw'] = 1; else unset($rencOpt['chpsw']);
 		if(!empty($P['geocity'])) $rencOpt['geocity'] = 1; else unset($rencOpt['geocity']);
+		if(!empty($P['autolog'])) $rencOpt['autolog'] = 1; else unset($rencOpt['autolog']);
 	}
 	else if($Grenctab=='dis') {
 		if(!empty($P['disnam'])) $rencOpt['disnam'] =  rencSanit($P['disnam'],'int'); else unset($rencOpt['disnam']);
@@ -1399,6 +1400,10 @@ function rencTabLog() {
 			<tr valign="top">
 				<th scope="row"><label><?php _e('Obligation to choose a city in the wp_Geonames list during registration (if plugin installed)', 'rencontre'); ?></label></th>
 				<td><input type="checkbox" name="geocity" value="1" <?php if(!empty($rencOpt['geocity'])) echo 'checked'; ?>></td>
+			</tr>
+			<tr valign="top">
+				<th scope="row"><label><?php _e('No automatic login to the account via a link in a regular email', 'rencontre'); ?></label></th>
+				<td><input type="checkbox" name="autolog" value="1" <?php if(!empty($rencOpt['autolog'])) echo 'checked'; ?>></td>
 			</tr>
 		</table>
 		<p class="submit">

@@ -7,7 +7,7 @@ class RencontreWidget extends WP_widget {
 	//
 	function widget($arguments, $data) { // Partie Site
 		if(isset($_SERVER['HTTP_X_REQUESTED_WITH']) && stripos($_SERVER['HTTP_X_REQUESTED_WITH'], 'XMLHttpRequest')!==false) return; // Stop AJAX CALL to improve server speed (by Rencontre or other plugin...)
-		if(current_user_can("administrator")) {
+		if(current_user_can("manage_options")) {
 			echo '<div class="w3-bar w3-padding w3-center w3-renc-wabg">';
 			echo '<h2>'.__('You are connected as ADMIN','rencontre').'</h2>';
 			echo '<h3>'.__('You cannot use RENCONTRE as a user if you have ADMIN rights','rencontre').'</h3>';
@@ -1217,7 +1217,7 @@ class RencontreWidget extends WP_widget {
 			if(strstr($_SESSION['rencontre'],'write') && !$rencDiv['rencBlock'] && (empty($rencOpt['fastreg']) || $rencOpt['fastreg']<2)) { ?>
 				<div <?php if(empty($rencCustom['side'])) echo 'class="w3-twothird w3-left"'; ?>>
 				<?php
-				if(!empty($rencidfm) && substr($rencidfm,1)!='0') $id = substr($rencidfm,1); // Instant email $hrefinbox : ?rencidfm=r0&rencoo=...&rencii=...
+				if(!empty($rencidfm) && substr($rencidfm,1)!='0') $id = substr($rencidfm,1); // Instant email $hrefinbox : ?rencidfm=r0&rencoo=...
 				else if($Pmsg!==false && !empty($Pid)) $id = $Pid;
 				else if(!empty($Gid) && $Gid!=$mid) $id = $Gid;
 				else $id = 0;

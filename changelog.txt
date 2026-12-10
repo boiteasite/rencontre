@@ -1,5 +1,11 @@
 == Changelog ==
 
+= 3.14.1 =
+
+10/12/2026
+
+* Fix a security vulnerability : Unauthenticated Authentication Bypass via CBC Bitflipping
+
 = 3.14 =
 
 13/10/2026

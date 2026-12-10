@@ -2,7 +2,7 @@
 /*
 * Plugin : Rencontre
 * Template : Mail Regular global
-* Last Change : Rencontre 3.12.3
+* Last Change : Rencontre 3.14.1
 * Custom This File ? : wp-content/themes/name-of-my-theme/templates/rencontre_mail_regular_global.php
 * Call : rencontre_cron.php => f_cron_on()
 * $u : ID, user_login, d_naissance, c_pays, c_ville, t_titre, name, age, title, link
@@ -21,7 +21,7 @@
 	<p style='font-weight:700;font-size:.9em;'><?php _e('Here\'s a selection of members that may interest you','rencontre'); _e(': ','rencontre'); ?></p>
 	<table><tr>
 	<?php foreach($selectionQuery as $u1) { ++$c; ?>
-		<td><?php echo rencMailBox($u1,$rencDrap,$oo,$ii); ?></td>
+		<td><?php echo rencMailBox($u1,$rencDrap,$oo); ?></td>
 		<?php if($c>$mailPerline) { $c = 0; ?>
 		</tr><tr><td>&nbsp;</td><td>&nbsp;</td></tr><tr>
 		<?php } ?>
@@ -40,7 +40,7 @@
 	</p>
 	<table><tr>
 		<?php foreach($smileQuery as $u1) { ++$c; ?>
-		<td><?php echo rencMailBox($u1,$rencDrap,$oo,$ii); ?></td>
+		<td><?php echo rencMailBox($u1,$rencDrap,$oo); ?></td>
 			<?php if($c>$mailPerline) { $c = 0; ?>
 		</tr><tr><td>&nbsp;</td><td>&nbsp;</td></tr><tr>
 			<?php } ?>
@@ -56,7 +56,7 @@
 	</p>
 	<table><tr>
 		<?php foreach($contactQuery as $u1) { ++$c; ?>
-		<td><?php echo rencMailBox($u1,$rencDrap,$oo,$ii); ?></td>
+		<td><?php echo rencMailBox($u1,$rencDrap,$oo); ?></td>
 			<?php if($c>$mailPerline) { $c = 0; ?>
 		</tr><tr><td>&nbsp;</td><td>&nbsp;</td></tr><tr>
 			<?php } ?>
