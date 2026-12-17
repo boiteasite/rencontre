@@ -78,29 +78,31 @@ function f_exportCsv() {
 		'i_photo',
 		't_titre',
 		't_annonce'
-		));
+		),
+		"\t", "\"", "");
 	foreach($q as $r) {
 		fputcsv($t, array(
-			"'".$r->user_login."'",
-			"'".$r->user_pass."'",
-			"'".$r->user_email."'",
-			"'".$r->user_registered."'",
-			"'".($r->c_ip?$r->c_ip:'127.0.0.1')."'",
-			"'".$r->c_pays."'",
-			"'".$r->c_region."'",
-			"'".$r->c_ville."'",
-			"'".(isset($sex[$r->i_sex])?$sex[$r->i_sex]:'unknow')."'",
-			"'".$r->d_naissance."'",
-			"'".intval($r->i_taille / 10 + .5)."'",
-			"'".intval($r->i_poids / 10 + .5)."'",
-			"'".(isset($sex[$r->i_zsex])?$sex[$r->i_zsex]:'unknow')."'",
-			"'".$r->i_zage_min."'",
-			"'".$r->i_zage_max."'",
-			"'".(($r->i_zrelation)?(($r->i_zrelation==1)?'open':'friendly'):'serious')."'",
-			"'".(($r->i_photo)?(($r->ID)*10).'.jpg':'0')."'",
-			"'".$r->t_titre."'",
-			"'".$r->t_annonce."'"
-			),chr(9));
+			$r->user_login,
+			$r->user_pass,
+			$r->user_email,
+			$r->user_registered,
+			($r->c_ip?$r->c_ip:'127.0.0.1'),
+			$r->c_pays,
+			$r->c_region,
+			$r->c_ville,
+			(isset($sex[$r->i_sex])?$sex[$r->i_sex]:'unknow'),
+			$r->d_naissance,
+			intval($r->i_taille / 10 + .5),
+			intval($r->i_poids / 10 + .5),
+			(isset($sex[$r->i_zsex])?$sex[$r->i_zsex]:'unknow'),
+			$r->i_zage_min,
+			$r->i_zage_max,
+			(($r->i_zrelation)?(($r->i_zrelation==1)?'open':'friendly'):'serious'),
+			(($r->i_photo)?(($r->ID)*10).'.jpg':'0'),
+			$r->t_titre,
+			$r->t_annonce
+			),
+			"\t", "\"", "");		
 		if($r->i_photo) @copy($rencDiv['basedir'].'/portrait/'.floor(($r->ID)/1000).'/'.Rencontre::f_img((($r->ID)*10)).'.jpg', $rencDiv['basedir'].'/tmp/photo_export/'.($r->ID*10).'.jpg');
 	}
 	fclose($t);
@@ -139,9 +141,14 @@ function f_importCsv() {
 	switch($Pcas) {
 		// First opening : count
 		case 3:
-			$c =0;
+			$c = 0;
 			$t = fopen($d,'r');
-			if($t)while(($a=fgetcsv($t,3000,"\t"))!==false) ++$c;
+			if($t) {
+				$firstLine = fgets($t);
+				rewind($t);
+				$enclosure = (strpos(ltrim($firstLine), "'")===0)?"'":"\""; // ' or " ?
+				while(($a=fgetcsv($t, 3000, "\t", $enclosure, ""))!==false) ++$c;
+			}
 			fclose($t);
 			if($c) echo __(': ','rencontre').$c.'&nbsp;'.__('lines','rencontre');
 		break;
@@ -153,12 +160,15 @@ function f_importCsv() {
 				$p = 1;
 				@chmod($rencDiv['basedir'].'/tmp/photo_import/',0777);
 			}
-			$t = fopen($d,'r');
 			$c = 0; $c1 = 0;
-			while(($a=fgetcsv($t,3000,"\t"))!==false) {
+			$t = fopen($d,'r');
+			$firstLine = fgets($t);
+			rewind($t);
+			$enclosure = (strpos(ltrim($firstLine), "'")===0)?"'":"\""; // ' or " ?
+			while(($a=fgetcsv($t, 3000, "\t", $enclosure, ""))!==false) {
 				if($a===false || $a===null || !isset($a[0]) || !isset($a[1]) || !isset($a[2])) continue;
 				foreach($a as $k=>$r) {
-					if(substr($r,0,1)=="'") $a[$k] = substr($r,1,-1); // suppression des guillemets cadres
+					if(substr($r,0,1)==$enclosure) $a[$k] = substr($r,1,-1); // remove field enclosure
 					if(false===mb_detect_encoding($a[$k],'UTF-8',true)) $a[$k] = mb_convert_encoding($a[$k], 'UTF-8', 'ISO-8859-1'); //$a[$k] = utf8_encode($a[$k]);
 				}
 				if($c) { // not first line
@@ -170,7 +180,7 @@ function f_importCsv() {
 							user_email='".$a[2]."'
 						LIMIT 1 "
 						);
-					if(!$q && preg_match("/^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$/",$a[2])) { // pas la premiere ligne - pas de doublon
+					if(!$q && preg_match("/^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$/",$a[2])) { // not the first line
 						$j = DateTime::createFromFormat('Y-m-d H:i:s', (!empty($a[3])?$a[3]:date("Y-m-d H:i:s"))); // $j
 						if(is_object($j)) $j = $j->format('Y-m-d H:i:s');
 						else $j = date("Y-m-d H:i:s");

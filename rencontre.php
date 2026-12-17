@@ -4,14 +4,14 @@ Plugin Name: Rencontre
 Author: Jacques Malgrange
 Plugin URI: https://www.boiteasite.fr/site_rencontre_wordpress.html
 Description: A free powerful and exhaustive dating plugin with private messaging, webcam chat, search by profile and automatic sending of email. No third party.
-Version: 3.14.1
+Version: 3.14.2
 Author URI: https://www.boiteasite.fr
 */
 if(isset($_COOKIE['lang']) && strlen($_COOKIE['lang'])==5) add_filter('locale', function ($lang) {
 	return (isset($_COOKIE['lang'])?$_COOKIE['lang']:$lang);
 });
 //
-$rencVersion = '3.14.1';
+$rencVersion = '3.14.2';
 // Issue with Rencontre when edit and save theme from Dashboard - AJAX issue
 if(defined('DOING_AJAX')) {
 	if(isset($_POST['_wp_http_referer']) && strpos($_POST['_wp_http_referer'].'-','theme-editor.php')) return;

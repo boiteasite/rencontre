@@ -1,5 +1,11 @@
 == Changelog ==
 
+= 3.14.2 =
+
+16/12/2026
+
+* Fix errors in CSV import/export
+
 = 3.14.1 =
 
 10/12/2026

@@ -5,7 +5,7 @@ Tags: dating, meet, love, match, social
 Requires at least: 5.0
 Tested up to: 7.2
 Requires PHP: 7.0
-Stable tag: 3.14.1
+Stable tag: 3.14.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -416,6 +416,10 @@ It's better to limit the data size.
 8. Registration and connection statistics.
 
 == Changelog ==
+
+= 3.14.2 =
+
+* Fix errors in CSV import/export
 
 = 3.14.1 =
 
