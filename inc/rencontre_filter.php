@@ -314,6 +314,7 @@ function rencSanit($f,$g) {
 			break;
 			
 		case 'words': // DISPLAY_NAME, CITY, REGION (set)
+			// Note that single quotes (') are not filtered. For a LIKE query, you'll need to use $wpdb->esc_like and $wpdb->prepare.
 			$a = sanitize_text_field($f);
 			$a = preg_replace("/\s+/", " ",$a); // multiple spaces & lines break
 			$n = array('"','(',')','{','}','[',']','<','>','|','+','=','?',';','`','*');

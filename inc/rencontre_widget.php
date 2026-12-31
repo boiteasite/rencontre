@@ -3057,7 +3057,9 @@ class RencontreWidget extends WP_widget {
 			if(empty($rencCustom['sexAll'])) $sexQuery .= " and (R.c_zsex LIKE '%,".$Gsex.",%' or R.i_zsex=".$Gsex.") "; // multiSR or not (in case of change multiSR by ADMIN but not by users Account)
 			//
 			$qpause = (empty($rencOpt['paus'])?" and (P.t_action NOT REGEXP ',pause1,|,pause2,' or P.t_action IS NULL) ":"");
-			if($Gpseudo) $s = "SELECT 
+			if($Gpseudo) {
+				$G1pseudo = '%'.$wpdb->esc_like($Gpseudo).'%';
+				$s = $wpdb->prepare("SELECT 
 					R.user_id,
 					R.i_zsex,
 					R.c_zsex,
@@ -3080,45 +3082,47 @@ class RencontreWidget extends WP_widget {
 				INNER JOIN ".$wpdb->prefix."rencontre_users_profil P
 					ON P.user_id=U.ID
 				WHERE 
-					(U.user_login LIKE '%".$Gpseudo."%'
-					or U.display_name LIKE '%".$Gpseudo."%')
+					(U.user_login LIKE %s
+					or U.display_name LIKE %s)
 					".$sexQuery."
 					".$qpause."
 					and R.user_id!=".$Gid."
-					and R.i_status IN (0,2".((isset($rencOpt['blockmand'])&&$rencOpt['blockmand']==2)?'':',8,10').")";
+					and R.i_status IN (0,2".((isset($rencOpt['blockmand'])&&$rencOpt['blockmand']==2)?'':',8,10').")",
+				[$G1pseudo, $G1pseudo]);
+			}
 			else {
 				$s = "SELECT 
-						U.user_login,
-						U.display_name,
-						R.user_id,
-						".($Gastro?'R.d_naissance, ':'')."
-						R.i_zsex,
-						R.c_zsex,
-						R.i_zage_min,
-						R.i_zage_max,
-						R.i_zrelation,
-						R.c_zrelation,
-						R.c_pays,
-						R.c_ville,
-						R.i_sex,
-						R.d_naissance,
-						R.i_photo,
-						R.e_lat,
-						R.e_lon,
-						R.d_session,
-						P.t_annonce,
-						P.t_titre,
-						".($Gprofil?'P.t_profil, ':'')."
-						P.t_action 
-					FROM ".$wpdb->base_prefix."users U
-					INNER JOIN ".$wpdb->prefix."rencontre_users R
-						ON R.user_id=U.ID
-					INNER JOIN ".$wpdb->prefix."rencontre_users_profil P
-						ON P.user_id=U.ID
-					WHERE 
-						R.i_status IN (0,2".((isset($rencOpt['blockmand'])&&$rencOpt['blockmand']==2)?'':',8,10').")
-						".$qpause."
-						and U.ID!=".$Gid;
+					U.user_login,
+					U.display_name,
+					R.user_id,
+					".($Gastro?'R.d_naissance, ':'')."
+					R.i_zsex,
+					R.c_zsex,
+					R.i_zage_min,
+					R.i_zage_max,
+					R.i_zrelation,
+					R.c_zrelation,
+					R.c_pays,
+					R.c_ville,
+					R.i_sex,
+					R.d_naissance,
+					R.i_photo,
+					R.e_lat,
+					R.e_lon,
+					R.d_session,
+					P.t_annonce,
+					P.t_titre,
+					".($Gprofil?'P.t_profil, ':'')."
+					P.t_action 
+				FROM ".$wpdb->base_prefix."users U
+				INNER JOIN ".$wpdb->prefix."rencontre_users R
+					ON R.user_id=U.ID
+				INNER JOIN ".$wpdb->prefix."rencontre_users_profil P
+					ON P.user_id=U.ID
+				WHERE 
+					R.i_status IN (0,2".((isset($rencOpt['blockmand'])&&$rencOpt['blockmand']==2)?'':',8,10').")
+					".$qpause."
+					and U.ID!=".$Gid;
 				$s .= $sexQuery;
 				if(empty($rencCustom['born'])) {
 					if($Gagemin>(isset($rencCustom['agemin'])?intval($rencCustom['agemin']):18)) { // pas de filtre si min
@@ -3159,7 +3163,10 @@ class RencontreWidget extends WP_widget {
 					if($Gpays) $s .= " and R.c_pays='".$Gpays."'";
 					if($Gregion) $s .= " and R.c_region LIKE '".addslashes($wpdb->get_var("SELECT c_liste_valeur FROM ".$wpdb->prefix."rencontre_liste WHERE id='".$Gregion."' LIMIT 1"))."'";
 				}
-				if($Gmot) $s .= " and (P.t_annonce LIKE '%".$Gmot."%' or P.t_titre LIKE '%".$Gmot."%')";
+				if($Gmot) {
+					$G1mot = '%'.$wpdb->esc_like($Gmot).'%';
+					$s .= $wpdb->prepare(" and (P.t_annonce LIKE %s or P.t_titre LIKE %s)", [$G1mot, $G1mot]);
+				}
 				if($Gphoto) $s .= " and R.i_photo>0";
 				if($Grelation!=='') {
 					$s .= " and (R.i_zrelation='".$Grelation."' or R.c_zrelation LIKE '%,".$Grelation.",%')";

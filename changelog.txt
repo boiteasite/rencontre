@@ -1,5 +1,11 @@
 == Changelog ==
 
+= 3.14.3 =
+
+31/12/2026
+
+* Fix a SQL injection security vulnerability in Dynamic Search. Thanks to Bima Ikhsan and Patchstack.com
+
 = 3.14.2 =
 
 16/12/2026
